@@ -2,7 +2,7 @@
 
 [Mastodon 공식 문서](https://docs.joinmastodon.org/)의 한국어 번역 저장소입니다. 영문 원문은 `content/en`, 한국어 번역은 같은 상대 경로의 `content/ko`에 있습니다. 사용자 안내부터 서버 운영, 앱 개발, 개발 기여, 연합 프로토콜, REST API 메서드와 엔터티까지 번역합니다.
 
-원문 저장소는 [mastodon/documentation](https://github.com/mastodon/documentation)이며, 이 번역의 기준 커밋은 `f9e4c011`입니다. 원문과 번역은 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)에 따라 이용할 수 있습니다. 원저작자 표기와 원문 출처를 유지해 주세요.
+원문 저장소는 [mastodon/documentation](https://github.com/mastodon/documentation)이며, 이 번역의 기준 커밋은 [`17a9c686`](https://github.com/mastodon/documentation/commit/17a9c686632716106009b5b1e3e369d1055aaa03)입니다. 운영 예제 등에서 확인한 원문 오류는 이 저장소에서 교정하고 [검수 기록](REVIEW.md)에 남깁니다. 원문과 번역은 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)에 따라 이용할 수 있습니다. 원저작자 표기와 원문 출처를 유지해 주세요.
 
 ## 로컬에서 보기
 

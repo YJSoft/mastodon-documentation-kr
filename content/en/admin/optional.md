@@ -10,5 +10,5 @@ menu:
 Mastodon offers a few optional features that can be used if needed.
 
 - [Object storage](./object-storage/)
-- [Hidden services](./tor/)
+- [Tor onion services](./tor/)
 - [Single Sign On](./sso/)

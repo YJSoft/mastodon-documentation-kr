@@ -133,7 +133,7 @@ Keybase 통합에 사용하며 허용되는 사용자명과 증명을 확인할 
     * tag [show]
     * list [show]
   * [스트리밍]({{< relref "methods/streaming" >}}) [index]
-  * [사용자 정의 에모지]({{< relref "methods/custom_emojis" >}}) [index]
+  * [커스텀 이모지]({{< relref "methods/custom_emojis" >}}) [index]
   * [추천]({{< relref "methods/suggestions" >}}) [index, destroy]
   * [예약 게시물]({{< relref "methods/scheduled_statuses" >}}) [index, show, update, destroy]
   * [환경설정]({{< relref "methods/preferences" >}}) [index]

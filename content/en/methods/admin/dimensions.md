@@ -71,7 +71,7 @@ instance_accounts[domain]
 : String. When `instance_accounts` is one of the requested keys, you must provide a domain to obtain information about popular accounts from that server.
 
 instance_languages[domain]
-: String. When `instance_accounts` is one of the requested keys, you must provide a domain to obtain information about popular languages from that server.
+: String. When `instance_languages` is one of the requested keys, you must provide a domain to obtain information about popular languages from that server.
 
 #### Response
 

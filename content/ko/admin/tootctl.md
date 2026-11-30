@@ -547,7 +547,7 @@ RAILS_ENV=production bin/tootctl help
 지정한 경로의 .tar.gz 보관 파일에서 커스텀 이모지를 가져옵니다. 보관 파일에는 50KB 이하의 PNG 또는 GIF 파일이 들어 있어야 합니다. 단축 코드는 확장자를 뺀 파일명으로 설정되며, 선택적으로 접두사나 접미사를 붙일 수 있습니다.
 
 `PATH`
-: 이미지를 담은 .tar.gz 보관 파일을 만들 경로입니다. {{<required>}}
+: 가져올 이미지가 들어 있는 기존 .tar.gz 보관 파일의 경로입니다. {{<required>}}
 
 `--prefix PREFIX`
 : 생성되는 단축 코드 앞에 PREFIX를 붙입니다.
@@ -602,7 +602,7 @@ RAILS_ENV=production bin/tootctl help
 : 피드를 다시 생성할 로컬 사용자명입니다.
 
 `--all`
-: `USERNAME` 대신 지정하여 모든 원격 계정을 갱신할 수 있습니다.
+: `USERNAME` 대신 지정하여 모든 활성 로컬 사용자의 피드를 다시 생성할 수 있습니다.
 
 `--concurrency N`
 : 이 작업에 사용할 작업자 수입니다. 기본값은 N=5입니다.

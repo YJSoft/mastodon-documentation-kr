@@ -1,6 +1,6 @@
 ---
 title: Admin::IpBlock
-description: Represents an IP address range that cannot be used to sign up.
+description: Represents an IP address range subject to a signup or access restriction.
 menu:
   docs:
     parent: entities
@@ -33,14 +33,14 @@ aliases: [
 
 ### `id` {#id}
 
-**Description:** The ID of the DomainBlock in the database.\
+**Description:** The ID of the IpBlock in the database.\
 **Type:** String (cast from an integer, but not guaranteed to be a number)\
 **Version history:**\
 4.0.0 - added
 
 ### `ip` {#ip}
 
-**Description:** The IP address range that is not allowed to federate.\
+**Description:** The IP address range to which the restriction applies.\
 **Type:** String (IP address and prefix)\
 **Version history:**\
 4.0.0 - added

@@ -91,7 +91,7 @@ aliases: [
 4.3.0 - 추가\
 4.6.0 - 스키마 버전 2에서 `by_reblogs`만 포함하고 조용한 공개 게시물도 표시할 수 있도록 변경
 
-#### `data[most_used_apps] {#data-most_used_apps}
+#### `data[most_used_apps]` {#data-most_used_apps}
 
 **설명:** 한 해 동안 사용자가 게시물을 올리는 데 가장 많이 사용한 앱 내역을 제공합니다. 스키마 버전 1에서만 사용할 수 있습니다.\
 **유형:** 배열: 해시\
@@ -99,7 +99,7 @@ aliases: [
 4.3.0 - 추가\
 4.6.0 - 스키마 버전 2에서 제거
 
-#### `data[commonly_interacted_with_accounts] {#data-commonly_interacted_with_accounts}
+#### `data[commonly_interacted_with_accounts]` {#data-commonly_interacted_with_accounts}
 
 **설명:** 한 해 동안 사용자가 가장 자주 답글을 단 계정 내역을 제공합니다. 스키마 버전 1에서만 사용할 수 있습니다.\
 **유형:** 배열: 해시\
@@ -107,7 +107,7 @@ aliases: [
 4.3.0 - 추가\
 4.6.0 - 스키마 버전 2에서 제거
 
-#### `data[time_series] {#data-time_series}
+#### `data[time_series]` {#data-time_series}
 
 **설명:** 월별 새 게시물, 팔로우, 팔로워 내역을 제공합니다.\
 **유형:** 배열: 해시\
@@ -115,7 +115,7 @@ aliases: [
 4.3.0 - 추가\
 4.6.0 - 스키마 버전 2에서 `following`을 제거하도록 변경
 
-#### `data[top_hashtags] {#data-top_hashtags}
+#### `data[top_hashtags]` {#data-top_hashtags}
 
 **설명:** 한 해 동안 사용자가 가장 자주 사용한 해시태그 내역을 제공합니다.\
 **유형:** 배열: 해시\
@@ -123,7 +123,7 @@ aliases: [
 4.3.0 - 추가\
 4.6.0 - 스키마 버전 2에서 해시태그 하나로 제한하도록 변경
 
-#### `data[most_reblogged_accounts] {#data-most_reblogged_accounts}
+#### `data[most_reblogged_accounts]` {#data-most_reblogged_accounts}
 
 **설명:** 한 해 동안 사용자가 가장 많이 부스트한 계정 내역을 제공합니다. 스키마 버전 1에서만 사용할 수 있습니다.\
 **유형:** 배열: 해시\
@@ -131,7 +131,7 @@ aliases: [
 4.3.0 - 추가\
 4.6.0 - 스키마 버전 2에서 제거
 
-#### `data[percentiles] {#data-percentiles}
+#### `data[percentiles]` {#data-percentiles}
 
 **설명:** 동일 서버에서 게시물을 가장 많이 올린 사용자 중 해당 사용자가 속한 백분위입니다. 스키마 버전 1에서만 사용할 수 있습니다.\
 **유형:** 실수\

@@ -1,153 +1,98 @@
 ---
-title: 匿名服务
-description: 通过Tor的匿名服务来访问Mastodon。
+title: Tor 洋葱服务
+description: 为现有的 Mastodon 服务器添加洋葱地址。
 menu:
   docs:
     weight: 20
     parent: admin-optional
 ---
 
-可以通过Tor的匿名服务来访问Mastodon。这将给你一个只能通过 Tor 网络连接的 \*.onion 地址。
+为现有的 Mastodon 服务器添加一个 `.onion` 地址后，用户就可以使用 Tor 浏览器访问。账户地址和联邦通信继续使用原有域名。本例假设公开的 HTTPS 网站已可用，且 Tor 和 Nginx 运行在同一台主机上。
 
 ## 安装 Tor {#install}
 
-首先，Tor的Debian软件仓库需要被添加至apt中。
+按照[适用于服务器操作系统的 Tor 项目安装指南](https://support.torproject.org/little-t-tor/getting-started/installing/)安装 Tor 守护进程。下文的路径和 systemd 单元名适用于 Debian 的默认 Tor 实例。
+
+## 生成洋葱地址 {#configure}
+
+在 `/etc/tor/torrc` 中加入以下两行。Tor 会将洋葱服务虚拟端口 80 上的连接转发给监听本机回环接口的 Nginx。选择一个尚未占用的本地端口，在两处配置中使用相同的端口号。
 
 ```text
-deb https://deb.torproject.org/torproject.org stretch main
-deb-src https://deb.torproject.org/torproject.org stretch main
+HiddenServiceDir /var/lib/tor/mastodon/
+HiddenServicePort 80 127.0.0.1:8080
 ```
 
-接下来，添加相应gpg密钥。
+重启守护进程，读取 Tor 生成的主机名。服务目录中的其他文件应保密。持有私钥的人可以使用同一个洋葱地址提供服务。
 
 ```bash
-curl https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc | gpg --import
-gpg --export A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89 | apt-key add -
+sudo systemctl restart tor@default.service
+sudo cat /var/lib/tor/mastodon/hostname
 ```
 
-最后，安装所需软件包。
+v3 主机名由 56 个 Base32 字符（小写字母 a–z 和数字 2–7）及后缀 `.onion` 组成。这些字符编码了服务的公钥、校验和及版本。将下文中所有的 `ONION_HOSTNAME` 替换为文件中的**完整主机名（含后缀）**。[Tor 地址规范](https://spec.torproject.org/rend-spec/encoding-onion-addresses.html) · [洋葱服务配置指南](https://community.torproject.org/onion-services/setup/)
+
+## 配置 Mastodon 和 Nginx {#nginx}
+
+在 `.env.production` 中将主机名加入 `ALTERNATE_DOMAINS`，让 Rails 接受带有该 Host 头的请求。只填写主机名，已有条目时用逗号分隔后追加。保留原有的 `LOCAL_DOMAIN` 和 `WEB_DOMAIN` 设置，并重启使用该环境配置的 Mastodon 进程。
+
+```ini
+ALTERNATE_DOMAINS=ONION_HOSTNAME
+```
+
+把现有 HTTPS 服务器块中的应用配置移入 `/etc/nginx/snippets/mastodon-app.conf`，在两个服务器块中都包含该文件。共享文档根目录、上传大小限制、静态文件位置、流式 API 和 Rails 反向代理位置及错误处理。监听地址、主机名和 TLS 设置分别留在各自的服务器块中，公开站点的 HTTP 到 HTTPS 重定向留在公开 HTTP 监听器上。可以参考 [Mastodon 的 Nginx 模板](https://github.com/mastodon/mastodon/blob/b883ea22f980049fbcde03bd4e4e82a7bc22470f/dist/nginx.conf)核对部署所用的指令。
+
+```nginx
+server {
+    listen 127.0.0.1:8080;
+    server_name ONION_HOSTNAME;
+    include /etc/nginx/snippets/mastodon-app.conf;
+}
+```
+
+在反向代理位置中，通过 `proxy_set_header Host $host` 和 `proxy_set_header X-Forwarded-Proto $scheme` 转发原始主机名和实际协议。当前 Mastodon 对洋葱主机名跳过自动 HTTPS 重定向。[Mastodon 生产环境配置](https://github.com/mastodon/mastodon/blob/b883ea22f980049fbcde03bd4e4e82a7bc22470f/config/environments/production.rb)
+
+Tor 从回环地址连接 Nginx，不会传递访问者的 IP 地址。如果 Nginx 也直接接收公开网站的请求，请在 Rails 和流式 API 两处代理位置中用以下配置替换现有的客户端 IP 转发指令。如果公开站点前面另有受信任的代理，请在公开监听器上保留已经验证过的客户端 IP 处理方式，仅对洋葱连接应用以下配置。多位洋葱用户可能会共用同一个按 IP 计算的请求限额。
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header Forwarded "";
+proxy_set_header Client-IP "";
+```
+
+## 公布洋葱地址并验证访问 {#http}
+
+访问公开 HTTPS 网站时，Tor 浏览器可以提示用户前往对应的洋葱页面。在 Nginx 的 `http` 层级加入以下配置，并将 `mastodon.example` 替换为公开网站主机名。生成的绝对 URL 保留原请求的路径和查询字符串。[Tor 项目的 Onion-Location 指南](https://community.torproject.org/onion-services/advanced/onion-location/)
+
+```nginx
+map "$scheme:$host" $mastodon_onion_location {
+    default "";
+    "https:mastodon.example" http://ONION_HOSTNAME$request_uri;
+}
+```
+
+将下列指令与原有响应头一起放入返回 HTML 的位置，在 Mastodon 模板中包括 `location /` 和 `location @mastodon`。按 Nginx 的默认继承规则，自行设置响应头的位置不会继承仅在服务器块中设置的响应头。映射值为空时（如洋葱站点本身），该响应头会被省略。
+
+```nginx
+add_header Onion-Location $mastodon_onion_location always;
+```
+
+检查配置并重新加载 Nginx。用第一个请求检查状态和重定向目标，确认可以通过回环接口打开 Mastodon 页面。如果重定向到该洋葱主机的 HTTPS 地址，本例中仅支持 HTTP 的监听器将无法提供服务。然后检查第二个响应的洋葱地址是否包含原有查询字符串。
 
 ```bash
-apt install tor deb.torproject.org-keyring
+sudo nginx -t && sudo systemctl reload nginx
+curl -sS -D - -o /dev/null -H 'Host: ONION_HOSTNAME' http://127.0.0.1:8080/
+curl -sS -D - -o /dev/null 'https://mastodon.example/about?from=tor'
 ```
 
-## 配置 Tor {#configure}
+如果配置检查提示主机名过长而无法建立服务器名称哈希表，请在 `http` 层级增大 `server_names_hash_bucket_size`（例如设为 128），然后重新检查。
 
-编辑 `/etc/tor/torrc` 并添加如下设置。
+最后，在 Tor 浏览器中打开 `http://ONION_HOSTNAME/`，测试个人资料、媒体、登录和实时更新。根据部署配置，Mastodon 生成的绝对链接、媒体 URL 或流式连接可能会使用公开域名或其他主机。
 
-```text
-HiddenServiceDir /var/lib/tor/hidden_service/
-HiddenServiceVersion 3
-HiddenServicePort 80 127.0.0.1:80
-```
+### 使用 Alt-Svc {#alt-svc}
 
-重启 Tor。
+支持 `Alt-Svc` 的客户端可以保留公开 HTTPS 站点的源，同时连接其他端点。替代端点必须在所公布的端口提供相应协议，且 TLS 证书必须对原公开主机名有效。上面的 HTTP 监听器已经足够用于 Onion-Location。[RFC 7838](https://www.rfc-editor.org/rfc/rfc7838.html#section-2.1)
 
-```bash
-sudo service tor restart
-```
+## 加密与 HTTPS {#gotchas}
 
-现在，你的Tor域名可以在 `/var/lib/tor/hidden_service/hostname` 找到。
-
-## 移动你的Mastodon配置 {#nginx}
-
-我们将需要将你的Mastodon配置告诉Nginx两次。为了不自我重复（[DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself)），我们需要将Mastodon配置移动到一个可被引用的独立文件。
-
-在 `/etc/nginx/snippets/mastodon.conf` 创建一个新文件。放入除`listen`、`server_name`、`include`及所有SSL相关选项之外的所有配置参数至新文件中。你的新文件看起来可能像这样。
-
-```text
-add_header Referrer-Policy "same-origin";
-
-keepalive_timeout    70;
-sendfile             on;
-client_max_body_size 80m;
-
-root /home/mastodon/live/public;
-…
-error_page 500 501 502 503 504 /500.html;
-
-access_log /var/log/nginx/mastodon_access.log;
-error_log /var/log/nginx/mastodon_error.log warn;
-```
-
-替换你的旧Mastodon配置文件，在新配置文件中添加一个include指令。
-
-你的Nginx配置文件将看起来像这样。
-
-```text
-server {
-  listen 80;
-  server_name mastodon.example.com;
-  return 301 https://$server_name$request_uri;
-}
-
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-server {
-  listen 443 ssl http2;
-  list [::]:443 ssl http2;
-  server_name mastodon.example.com;
-  include /etc/nginx/snippets/mastodon.conf;
-
-  ssl_certificate /etc/letsencrypt/live/mastodon.example.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/mastodon.example.com/privkey.pem;
-}
-```
-
-## 通过http提供Tor服务 {#http}
-
-尽管通过https提供你的Tor版Mastodon可能很诱人，但对大多数人来说这不是一个好主意。请参阅Tor Project上的[这篇](https://blog.torproject.org/facebook-hidden-services-and-https-certs)博文，了解为什么https证书无法增加价值。由于你无法获得onion域名的SSL证书，当你尝试使用你的Mastodon时还会被证书错误所困扰。最近，一位Tor开发者在[这里](https://matt.traudt.xyz/p/o44SnkW2.html)阐述了为什么通过https提供Tor服务对大多数用例都没有好处的原因。
-
-解决方法是通过http提供你的Mastodon服务，但仅供Tor使用。这可以通过在Nginx配置文件中添加额外的设置来完成。
-
-```text
-server {
-  listen 80;
-  server_name mastodon.qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7.onion;
-  include /etc/nginx/snippets/mastodon.conf;
-}
-
-server {
-  listen 80;
-  server_name mastodon.example.com;
-  return 301 https://$server_name$request_uri;
-}
-
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-server {
-  listen 443 ssl http2;
-  list [::]:443 ssl http2;
-  server_name mastodon.example.com;
-  include /etc/nginx/snippets/mastodon.conf;
-
-  ssl_certificate /etc/letsencrypt/live/mastodon.example.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/mastodon.example.com/privkey.pem;
-}
-```
-
-用你位于 `/var/lib/tor/hidden_service/hostname` 文件中的长hash替换上文中提供的。
-
-请注意，onion域名已经被附加了“mastodon.”前缀。你的Tor地址充当通配符域名。所有的子域名都将被路由，你可以配置你的Nginx来响应你想要的任何子域名。如果你不想在你的tor域名上托管任何其他服务，你可以省略子域名，或者选择一个不同的子域名。
-
-这里，你就可以看出移动你的mastodon配置到不同文件的好处了。如果不移动的话，你的所有配置都必须粘贴至两个地方，任何对你配置的改动你都必须同时修改两个地方。
-
-重启你的Web服务器。
-
-```bash
-service nginx restart
-```
-
-## 陷阱 {#gotchas}
-
-你需要注意一些事情。某些重定向会将你的用户跳转至https。他们必须手动把URL替换成http才能继续。
-
-许多的资源，诸如图片，将仍然从常规非Tor域名加载。问题的严重性很大程度上取决于用户的谨慎程度。
-
-{{< translation-status-zh-cn raw_title="Hidden services" raw_link="/admin/optional/tor/" last_tranlation_time="2020-05-04" raw_commit="ad1ef20f171c9f61439f32168987b0b4f9abd74b">}}
+Tor 会加密浏览器与洋葱服务之间的连接，并通过洋葱地址验证服务身份。在本例中，Tor 通过本地 HTTP 将请求交给同一主机上的 Nginx。如果要直接通过 HTTPS 访问洋葱地址，还需配置 Tor 虚拟端口 443、TLS 监听器以及对该洋葱主机名有效的证书。[Tor 项目的 HTTPS 指南](https://community.torproject.org/onion-services/advanced/https/)

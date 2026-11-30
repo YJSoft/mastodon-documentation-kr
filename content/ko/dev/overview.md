@@ -15,9 +15,9 @@ menu:
 
 마스토돈은 React.js 프런트엔드를 갖춘 Ruby on Rails 애플리케이션입니다. 해당 프레임워크의 표준 관행([MVC] 아키텍처, [REST] API 등)을 따르므로 Rails나 React.js에 익숙하다면 낯설지 않을 것입니다.
 
-개발 환경에서 마스토돈을 작업하는 가장 좋은 방법은 Docker나 Vagrant를 사용하는 대신 시스템에 모든 의존성을 설치하는 것입니다. Ruby, Node.js, PostgreSQL, Redis가 필요하며, 이는 Rails 애플리케이션의 일반적인 의존성 구성입니다.
+개발 환경에서 마스토돈을 작업하는 가장 좋은 방법은 시스템에 모든 의존성을 설치하는 것입니다. Ruby, Node.js, PostgreSQL, Redis가 필요하며, 이는 Rails 애플리케이션의 일반적인 의존성 구성입니다.
 
-이 의존성의 설치 안내는 문서의 마스토돈 운영 절에 있는 [소스에서 설치하기](../admin/install) 페이지에서 확인할 수 있습니다. 마스토돈 운영 절의 설치 안내를 따른 다음 [개발 환경 설정하기](../dev/setup) 페이지에서 개발용 환경 구성에 관한 추가 지침을 확인합니다.
+[개발 환경 설정하기](../dev/setup) 페이지에서 개발용 환경 구성에 관한 추가 지침을 확인합니다.
 
 ### 환경 {#environments}
 
@@ -40,7 +40,7 @@ menu:
 - 캐싱은 기본적으로 비활성화됩니다.
 - `db:seed` 중에 이메일이 `admin@localhost:3000`이고 비밀번호가 `mastodonadmin`인 관리자 계정이 자동으로 생성됩니다.
 
-마스토돈과 함께 배포되는 최상위 Docker 설정은 운영 환경에 최적화되어 있어 개발용으로는 매우 부적합합니다. 반면 Vagrant 설정과 `.devcontainer/` 안의 Docker 설정은 운영용이 아니라 개발용으로 특별히 구성되어 있습니다.
+마스토돈과 함께 배포되는 최상위 Docker 설정은 운영 환경에 최적화되어 있어 개발용으로는 매우 부적합합니다. 반면 `.devcontainer/` 안의 Docker 설정은 운영용이 아니라 개발용으로 특별히 구성되어 있습니다.
 
 [MVC]: https://developer.mozilla.org/en-US/docs/Glossary/MVC
 [REST]: https://developer.mozilla.org/en-US/docs/Glossary/REST

@@ -200,7 +200,7 @@ Then edit `/etc/nginx/sites-available/mastodon` to
 
     ```nginx
     ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
     ```
 
 3. Make any other adjustments you might need.

@@ -101,11 +101,11 @@ JSON을 파싱하여 프로그램에서 사용하는 방법은 선택한 프로�
 * [GET /api/v1/instance]({{< relref "methods/instance#v1" >}})로 일반 정보를 볼 수 있고,
   * [GET /api/v1/instance/peers]({{< relref "methods/instance#peers" >}})로 연결된 서버를 보거나,
   * [GET /api/v1/instance/activity]({{< relref "methods/instance#activity" >}})로 주간 활동을 볼 수 있으며,
-  * [GET /api/v1/custom_emojis]({{< relref "methods/custom_emojis" >}})로 사용 가능한 모든 사용자 정의 에모지를 나열할 수 있습니다.
+  * [GET /api/v1/custom_emojis]({{< relref "methods/custom_emojis" >}})로 사용 가능한 모든 커스텀 이모지를 나열할 수 있습니다.
 * 사용 가능한 모든 프로필의 디렉터리는 [GET /api/v1/directory]({{< relref "methods/directory" >}})를 확인합니다.
 * 현재 인기 있는 해시태그는 [GET /api/v1/trends]({{< relref "methods/trends" >}})를 확인합니다.
 
 {{< hint style="info" >}}
-서버 데이터만으로 할 수 있는 실제 사례로 [emojos.in](https://emojos.in/)을 살펴보세요. 특정 서버의 모든 사용자 정의 에모지를 미리 볼 수 있습니다.
+서버 데이터만으로 할 수 있는 실제 사례로 [emojos.in](https://emojos.in/)을 살펴보세요. 특정 서버의 모든 커스텀 이모지를 미리 볼 수 있습니다.
 {{< /hint >}}
 

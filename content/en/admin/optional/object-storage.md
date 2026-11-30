@@ -57,7 +57,7 @@ To enable S3 storage, set the `S3_ENABLED` environment variable to `true`.
 
 - `S3_REGION` (defaults to 'us-east-1', required if using AWS S3, may
   not be required with other storage providers)
-- `S3_ENDPOINT` (defaults to 'https://s3.<S3_REGION>.amazonaws.com',
+- `S3_ENDPOINT` (defaults to `https://s3.<S3_REGION>.amazonaws.com`,
   required if not using AWS S3)
 - `S3_BUCKET=mastodata` (replacing `mastodata` with the name of your
   bucket)
@@ -66,13 +66,14 @@ To enable S3 storage, set the `S3_ENABLED` environment variable to `true`.
 - `S3_SIGNATURE_VERSION` (defaults to 'v4', should be compatible with
   most storage providers)
 - `S3_OVERRIDE_PATH_STYLE` (only used if `S3_ENDPOINT` is configured,
-  set this to `true` if the storage provider requires API operations
-  to be sent to '<S3_BUCKET>.<S3_ENDPOINT>` (domain-style))
+  set this to `true` to allow virtual-hosted-style addressing when required by
+  the provider. For example, with endpoint `https://s3.example` and bucket
+  `mastodata`, requests use the host `mastodata.s3.example`.)
 
 ### Environment variables for client access to media objects
 
 - `S3_PROTOCOL` (defaults to `https`)
-- `S3_HOSTNAME` (defaults to 's3-<S3_REGION>.amazonaws.com', required
+- `S3_HOSTNAME` (defaults to `s3-<S3_REGION>.amazonaws.com`, required
   if not using AWS S3 and `S3_ALIAS_HOST` is not set)
 - `S3_ALIAS_HOST` (can be used instead of `S3_HOSTNAME` if you do not
   want `S3_BUCKET` to be included in the media URLs, and requires that
@@ -84,10 +85,10 @@ access media objects from the storage provider. The URLs are
 constructed as follows:
 
 - If `S3_ALIAS_HOST` is not set, then the URL will be
-  '<S3_PROTOCOL>://<S3_HOSTNAME>/<S3_BUCKET>/\<object path\>'
+  `<S3_PROTOCOL>://<S3_HOSTNAME>/<S3_BUCKET>/<object path>`
 
 - If `S3_ALIAS_HOST` is set, then the URL will be
-  '<S3_PROTOCOL>://<S3_ALIAS_HOST>/\<object path\>'
+  `<S3_PROTOCOL>://<S3_ALIAS_HOST>/<object path>`
 
 It is important to note that when `S3_ALIAS_HOST` is set, the bucket
 name is **not** included in the generated URL; this means the bucket
@@ -345,7 +346,7 @@ Then, create a `mastodon-readwrite` policy to grant read and write access to you
 Finally, create a new `mastodon` user and don't forget to enable the `mastodon-readwrite` policy:
 ![](/assets/object-storage/wasabi-mastodon-user.png)
 
-On Mastodon's side, you need to set `S3_FORCE_SINGLE_REQUEST=true` to properly handle large uploads.
+On Mastodon's side, you need to set `S3_FORCE_SINGLE_REQUEST=true` to properly handle large downloads.
 
 ### DigitalOcean Spaces
 
@@ -387,7 +388,7 @@ You need to create an API Key for the Mastodon app, restricted to the Object Sto
 
 ![](/assets/object-storage/exoscale.png)
 
-On Mastodon's side, you need to set `S3_FORCE_SINGLE_REQUEST=true` to properly handle large uploads.
+On Mastodon's side, you need to set `S3_FORCE_SINGLE_REQUEST=true` to properly handle large downloads.
 
 ### Cloudflare R2
 

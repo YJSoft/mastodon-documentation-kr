@@ -1,6 +1,6 @@
 ---
 title: 서버 규모 확장하기
-descriptions: Optimizations that can be done to serve more users.
+description: 더 많은 사용자를 지원하기 위한 최적화 방법
 menu:
   docs:
     weight: 100
@@ -90,7 +90,7 @@ $ sudo systemctl start mastodon-streaming@4002.service
 
 웹 프로세스의 스레드 수는 최종 사용자에 대한 마스토돈 서버의 응답성에 영향을 주지만, 백그라운드 처리에 할당된 스레드 수는 게시물이 작성자로부터 다른 사람에게 전달되는 속도와 이메일 전송 시점 등에 영향을 줍니다.
 
-스레드 수는 환경 변수가 아니라 Sidekiq 실행 시 명령줄 인수로 조절합니다. 예:
+스레드 수는 `SIDEKIQ_CONCURRENCY` 환경 변수로 설정하거나 Sidekiq 실행 시 `-c` 명령줄 인수로 덮어쓸 수 있습니다. 예:
 
 ```bash
 bundle exec sidekiq -c 15
@@ -391,7 +391,7 @@ SIDEKIQ_REDIS_URL=redis://127.0.0.1:6479/
 
 ```bash
 systemctl restart mastodon-web.service
-systemctl restart redis-sidekiq.service
+systemctl restart mastodon-sidekiq.service
 ```
 
 ## 고가용성을 위한 Redis Sentinel {#redis-sentinel}

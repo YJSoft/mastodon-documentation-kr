@@ -71,7 +71,7 @@ instance_accounts[domain]
 : 문자열. 요청한 키에 `instance_accounts`가 있으면 해당 서버의 인기 계정 정보를 얻기 위해 도메인을 제공해야 합니다.
 
 instance_languages[domain]
-: 문자열. 요청한 키에 `instance_accounts`가 있으면 해당 서버의 인기 언어 정보를 얻기 위해 도메인을 제공해야 합니다.
+: 문자열. 요청한 키에 `instance_languages`가 있으면 해당 서버의 인기 언어 정보를 얻기 위해 도메인을 제공해야 합니다.
 
 #### 응답 {#response}
 

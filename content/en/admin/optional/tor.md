@@ -1,207 +1,98 @@
 ---
-title: Onion services
-description: Serving Mastodon through Tor onion services.
+title: Tor onion services
+description: Offer an onion address for an existing Mastodon server.
 menu:
   docs:
     weight: 20
     parent: admin-optional
 ---
 
-Mastodon can be served through Tor as an onion service. This will give you a `*.onion` address that can only be used while connected to the Tor network.
+People using Tor Browser can visit your existing Mastodon server at an additional address ending in `.onion`. Account handles and federation continue to use your existing domain. This example assumes that Tor and Nginx run on the same host and that the public HTTPS site already works.
 
-## Installing Tor {#install}
+## Install Tor {#install}
 
-First Tor’s Debian archive needs to be added to apt.
+Install the Tor daemon using the [Tor Project instructions for your operating system](https://support.torproject.org/little-t-tor/getting-started/installing/). The paths and systemd unit below are for the default Tor instance on Debian.
+
+## Create the onion address {#configure}
+
+Add these lines to `/etc/tor/torrc`. Tor will forward connections to virtual port 80 of the onion service to Nginx on the loopback interface. Choose an unused local port and use the same port in both configurations.
 
 ```text
-deb https://deb.torproject.org/torproject.org stretch main
-deb-src https://deb.torproject.org/torproject.org stretch main
+HiddenServiceDir /var/lib/tor/mastodon/
+HiddenServicePort 80 127.0.0.1:8080
 ```
 
-Next add the gpg key.
+Restart the daemon and read the hostname it generated. Keep the other files in the service directory private. The secret key lets its holder operate the same onion address.
 
 ```bash
-curl https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc | gpg --import
-gpg --export A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89 | apt-key add -
+sudo systemctl restart tor@default.service
+sudo cat /var/lib/tor/mastodon/hostname
 ```
 
-Finally install the required packages.
+A v3 hostname consists of 56 Base32 characters (lowercase a–z and digits 2–7) followed by `.onion`. Those characters encode the service's public key, a checksum and the version. Replace every `ONION_HOSTNAME` below with the **entire hostname** from the file, including its suffix. [Tor address specification](https://spec.torproject.org/rend-spec/encoding-onion-addresses.html) · [Onion service setup](https://community.torproject.org/onion-services/setup/)
+
+## Configure Mastodon and Nginx {#nginx}
+
+In `.env.production`, add the hostname to `ALTERNATE_DOMAINS` so Rails accepts the incoming Host header. This is a comma-separated list of bare hostnames. Append to any existing entries. Keep `LOCAL_DOMAIN` and `WEB_DOMAIN` as configured and restart the Mastodon processes that use this environment.
+
+```ini
+ALTERNATE_DOMAINS=ONION_HOSTNAME
+```
+
+Move the application directives from your working HTTPS server block into `/etc/nginx/snippets/mastodon-app.conf` and include that file in both server blocks. Share the document root, upload limits, static file locations, streaming and Rails proxy locations, and error handling. Keep listeners, hostnames and TLS settings in their respective server blocks and keep the public HTTP-to-HTTPS redirect on the public listener. Use the [Mastodon Nginx template](https://github.com/mastodon/mastodon/blob/b883ea22f980049fbcde03bd4e4e82a7bc22470f/dist/nginx.conf) to identify the relevant directives for your deployment.
+
+```nginx
+server {
+    listen 127.0.0.1:8080;
+    server_name ONION_HOSTNAME;
+    include /etc/nginx/snippets/mastodon-app.conf;
+}
+```
+
+In the proxy locations, forward the original host and the actual scheme with `proxy_set_header Host $host` and `proxy_set_header X-Forwarded-Proto $scheme`. Current Mastodon exempts onion hostnames from its automatic HTTPS redirect. [Mastodon production configuration](https://github.com/mastodon/mastodon/blob/b883ea22f980049fbcde03bd4e4e82a7bc22470f/config/environments/production.rb)
+
+Tor connects to Nginx from loopback and does not supply the visitor’s IP address. For a deployment where Nginx also receives public requests directly, use the following headers in both the Rails and streaming proxy locations. Replace their existing forwarding directives there. If another trusted proxy handles public traffic, preserve its validated client-IP handling on the public listener and use the following settings for onion traffic. Onion visitors may share IP-based rate limits.
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header Forwarded "";
+proxy_set_header Client-IP "";
+```
+
+## Advertise the onion site and verify access {#http}
+
+Tor Browser can offer visitors to the public HTTPS site the matching onion URL. At Nginx's `http` level add this map, replacing `mastodon.example` with the public web hostname. The absolute URL keeps the original path and query string. [Tor Project guidance on Onion-Location](https://community.torproject.org/onion-services/advanced/onion-location/)
+
+```nginx
+map "$scheme:$host" $mastodon_onion_location {
+    default "";
+    "https:mastodon.example" http://ONION_HOSTNAME$request_uri;
+}
+```
+
+Add the following directive alongside the existing headers in the locations that return HTML, including `location /` and `location @mastodon` in the Mastodon template. With the usual Nginx inheritance rules, a location that sets its own headers will skip headers defined only at server level. The empty value in the map omits the header on the onion site.
+
+```nginx
+add_header Onion-Location $mastodon_onion_location always;
+```
+
+Check the configuration, reload Nginx and inspect both responses. In the first request, check the status and any redirect target. Follow the path to a working Mastodon page over loopback. A redirect to HTTPS on the onion hostname will fail with the HTTP-only listener in this example. In the second, check that the response contains the expected onion URL and preserves the query string.
 
 ```bash
-apt install tor deb.torproject.org-keyring
+sudo nginx -t && sudo systemctl reload nginx
+curl -sS -D - -o /dev/null -H 'Host: ONION_HOSTNAME' http://127.0.0.1:8080/
+curl -sS -D - -o /dev/null 'https://mastodon.example/about?from=tor'
 ```
 
-If you get an error like this:
+If the configuration test reports that the hostname does not fit in the server names hash, increase `server_names_hash_bucket_size` in the `http` context (for example, to 128) and test again.
 
-```text
-E: The repository 'https://deb.torproject.org/torproject.org stretch Release' does not have a Release file.
-N: Updating from such a repository can't be done securely, and is therefore disabled by default.
-N: See apt-secure(8) manpage for repository creation and user configuration details.
-```
+Finally, open `http://ONION_HOSTNAME/` in Tor Browser. Check a profile, media, sign-in and live updates on your deployment. Mastodon may generate absolute links, media URLs or streaming connections that use your public domain or another host.
 
+### Using Alt-Svc {#alt-svc}
 
-You can follow the [TOR-Projects instructions](https://support.torproject.org/apt/tor-deb-repo/) on installing their repository.
+With `Alt-Svc`, a compatible client may connect to an alternative endpoint while keeping the public HTTPS origin. That endpoint needs a reachable service on the advertised port, support for the advertised protocol and a TLS certificate valid for the original public hostname. The HTTP listener above is sufficient for Onion-Location. [RFC 7838](https://www.rfc-editor.org/rfc/rfc7838.html#section-2.1)
 
-## Configure Tor {#configure}
+## Encryption and HTTPS {#gotchas}
 
-Edit the file at `/etc/tor/torrc` and add the following configuration.
-
-```text
-HiddenServiceDir /var/lib/tor/onion_service/
-HiddenServiceVersion 3
-HiddenServicePort 80 127.0.0.1:80
-```
-
-Restart Tor.
-
-```bash
-sudo service tor restart
-```
-
-You can now find your Tor hostname in `/var/lib/tor/onion_service/hostname`.
-
-## Move your Mastodon configuration {#nginx}
-
-We will need to tell Nginx about your Mastodon configuration twice. To keep things ["DRY"](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) we need to move the Mastodon configuration into its own file that can we can refer to later.
-
-Create a new file at `/etc/nginx/snippets/mastodon.conf`. Copy every Mastodon configuration parameter, apart from the `listen`, `server_name`, `include` directives, as well as all the SSL options. Include an `Onion-Location` header to let supporting browsers know that this service is also accessible from Tor. Your new file should look somewhat like this:
-
-```nginx
-add_header Referrer-Policy "same-origin";
-add_header Onion-Location mastodon.qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7.onion$request_uri;
-
-keepalive_timeout    70;
-sendfile             on;
-client_max_body_size 80m;
-
-root /home/mastodon/live/public;
-
-# …
-
-error_page 500 501 502 503 504 /500.html;
-
-access_log /var/log/nginx/mastodon_access.log;
-error_log /var/log/nginx/mastodon_error.log warn;
-```
-
-In the new configuration file, add an include directive in the place of where your Mastodon configurations were.
-
-Your Nginx configuration file should now look a bit like this:
-
-```nginx
-server {
-  listen 80;
-  server_name mastodon.example.com;
-  return 301 https://$server_name$request_uri;
-}
-
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-server {
-  listen 443 ssl http2;
-  list [::]:443 ssl http2;
-  server_name mastodon.example.com;
-  include /etc/nginx/snippets/mastodon.conf;
-
-  ssl_certificate /etc/letsencrypt/live/mastodon.example.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/mastodon.example.com/privkey.pem;
-}
-```
-
-## Serve Tor over http {#http}
-
-This section assumes that you want to expose your instance on both Tor and the public Internet *simultaneously*.
-
-While it may be tempting to serve your Tor version of Mastodon over HTTPS, it isn't always ideal. They are mostly useful for large companies that can produce their own certificates with their own company information. There is no Certificate Authority (CA) that provides them [for free](https://community.torproject.org/onion-services/advanced/https/), and there is also [a blog post from the Tor Project](https://blog.torproject.org/facebook-hidden-services-and-https-certs) explains why HTTPS certificates are not really beneficial for security. On the other hand, however, Mastodon uses a lot of redirects to the HTTPS version of your site, where the presence of a validated certificate may make it easier for your users to use your instance on Tor without having to manually remove the `https://` prefix in URLs.
-
-In this section, we will go over how to serve your Mastodon instance over HTTP, but for Tor **only**. This can be added by prepending an additional configuration to your existing Nginx configuration.
-
-```nginx
-server {
-  listen 80;
-  server_name mastodon.qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7.onion;
-  include /etc/nginx/snippets/mastodon.conf;
-}
-
-server {
-  listen 80;
-  server_name mastodon.example.com;
-  return 301 https://$server_name$request_uri;
-}
-
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-server {
-  listen 443 ssl http2;
-  list [::]:443 ssl http2;
-  server_name mastodon.example.com;
-  include /etc/nginx/snippets/mastodon.conf;
-
-  ssl_certificate /etc/letsencrypt/live/mastodon.example.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/mastodon.example.com/privkey.pem;
-}
-```
-
-Also update your `.env.production`:
-
-```text
-ALTERNATE_DOMAINS=mastodon.qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7.onion
-```
-
-Replace the long hash provided here with your Tor domain located in the file at `/var/lib/tor/onion_service/hostname`. This should also be reflected in the `Onion-Location` header in the snippets file.
-
-Note that the onion hostname has been prefixed with “mastodon.”. Your Tor address acts as a wildcard domain. All subdomains will be routed through, and you can configure Nginx to respond to any subdomain you wish. If you do not wish to host any other services on your tor address you can omit the subdomain, or choose a different subdomain.
-
-Here you can see the payoff of moving your mastodon configurations to a different file. Without this, all of your configurations would have to be copied to both places. Any change to your configuration would have to be made in both places.
-
-Restart your web server.
-
-```bash
-service nginx restart
-```
-
-When restarting your webserver you may run into the following issue:
-
-```text
-systemctl status nginx.service
-...
-[...] could not build server_names_hash, you should increase server_names_hash_bucket_size: 64
-...
-```
-
-When this happens you may uncomment the following line in your nginx.conf:
-
-```nginx
-# server_names_hash_bucket_size 64;
-```
-
-If you still have problems you may consider increasing the size up to 128.
-
-### Alternative Service {#alt-svc}
-
-You can choose to advertise the existence of the onion service with an [Alt-Svc Header]. This informs clients that the service can be accessed via Tor, and some clients with support will choose to connect that way when they see this header. An example nginx configuration could look like:
-
-```nginx
-add_header Alt-Svc 'h2="qKnF…sKq7.onion:443"; ma=86400; persist=1';
-```
-
-Notes about configuring:
-
-- Replace the truncated onion name with your own
-- The example uses port 443, but that is not required and could be configured differently
-- Because the TLS connection does not terminate at the onion service, HTTPS can use a normal non-onion TLS certificate
-
-[Alt-Svc Header]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Alt-Svc
-
-## Gotchas {#gotchas}
-
-There are a few things you will need to be aware of.
-
-- As mentioned earlier, certain URLs in the Mastodon frontend will force your users to a HTTPS URL. They will have to manually replace the URL with HTTP to continue.
-- Various resources, such as images, will **still** be offered through your regular clearnet domain. This could possibly be a problem, depending on how cautious your users want, try or need to be.
+Tor encrypts connections between Tor Browser and the onion service and authenticates the service using its address. In this setup Tor hands the request to Nginx over local HTTP. To visit the onion URL directly with HTTPS, also configure a virtual port 443 in Tor, a TLS listener and a certificate valid for the onion hostname. [Tor Project guidance on HTTPS](https://community.torproject.org/onion-services/advanced/https/)

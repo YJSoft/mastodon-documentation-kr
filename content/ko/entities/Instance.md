@@ -162,7 +162,12 @@ aliases: [
         "remote": "public"
       }
     },
-    "limited_federation": false
+    "limited_federation": false,
+    "collections": {
+      "max_items": 25,
+      "max_name_length": 40,
+      "max_description_length": 100
+    }
   },
   "registrations": {
     "enabled": true,
@@ -841,7 +846,7 @@ aliases: [
 #### `configuration[timelines_access][live_feeds][local]` {#timelines_access-live_feeds-local}
 
 **설명:** 공개 피드의 로컬 게시물 접근 제한입니다.\
-**유형:** 문자열 (열거형 다음 중 하나)\
+**유형:** 문자열 (열거형, 다음 중 하나)\
 `public` = 방문자와 로그인한 사용자 모두 공개 피드의 로컬 게시물에 접근할 수 있습니다.\
 `authenticated` = 공개 피드의 로컬 게시물에 접근하려면 인증이 필요합니다.\
 `disabled` = “실시간 및 주제 피드 보기” [권한]({{< relref "entities/Role#permissions" >}})이 있는 사용자만 공개 피드의 로컬 게시물에 접근할 수 있습니다.\
@@ -851,7 +856,7 @@ aliases: [
 #### `configuration[timelines_access][live_feeds][remote]` {#timelines_access-live_feeds-remote}
 
 **설명:** 공개 피드의 원격 게시물 접근 제한입니다.\
-**유형:** 문자열 (열거형 다음 중 하나)\
+**유형:** 문자열 (열거형, 다음 중 하나)\
 `public` = 방문자와 로그인한 사용자 모두 공개 피드의 원격 게시물에 접근할 수 있습니다.\
 `authenticated` = 공개 피드의 원격 게시물에 접근하려면 인증이 필요합니다.\
 `disabled` = “실시간 및 주제 피드 보기” [권한]({{< relref "entities/Role#permissions" >}})이 있는 사용자만 공개 피드의 원격 게시물에 접근할 수 있습니다.\
@@ -868,7 +873,7 @@ aliases: [
 #### `configuration[timelines_access][hashtag_feeds][local]` {#timelines_access-hashtag_feeds-local}
 
 **설명:** 해시태그 피드의 로컬 게시물 접근 제한입니다.\
-**유형:** 문자열 (열거형 다음 중 하나)\
+**유형:** 문자열 (열거형, 다음 중 하나)\
 `public` = 방문자와 로그인한 사용자 모두 해시태그 피드의 로컬 게시물에 접근할 수 있습니다.\
 `authenticated` = 해시태그 피드의 로컬 게시물에 접근하려면 인증이 필요합니다.\
 **버전 이력:**\
@@ -877,7 +882,7 @@ aliases: [
 #### `configuration[timelines_access][hashtag_feeds][remote]` {#timelines_access-hashtag_feeds-remote}
 
 **설명:** 해시태그 피드의 원격 게시물 접근 제한입니다.\
-**유형:** 문자열 (열거형 다음 중 하나)\
+**유형:** 문자열 (열거형, 다음 중 하나)\
 `public` = 방문자와 로그인한 사용자 모두 해시태그 피드의 원격 게시물에 접근할 수 있습니다.\
 `authenticated` = 해시태그 피드의 원격 게시물에 접근하려면 인증이 필요합니다.\
 `disabled` = “실시간 및 주제 피드 보기” [권한]({{< relref "entities/Role#permissions" >}})이 있는 사용자만 해시태그 피드의 원격 게시물에 접근할 수 있습니다.\
@@ -894,7 +899,7 @@ aliases: [
 #### `configuration[timelines_access][trending_link_feeds][local]` {#timelines_access-trending_link_feeds-local}
 
 **설명:** 유행 링크 피드의 로컬 게시물 접근 제한입니다.\
-**유형:** 문자열 (열거형 다음 중 하나)\
+**유형:** 문자열 (열거형, 다음 중 하나)\
 `public` = 방문자와 로그인한 사용자 모두 유행 링크 피드의 로컬 게시물에 접근할 수 있습니다.\
 `authenticated` = 유행 링크 피드의 로컬 게시물에 접근하려면 인증이 필요합니다.\
 **버전 이력:**\
@@ -903,7 +908,7 @@ aliases: [
 #### `configuration[timelines_access][trending_link_feeds][remote]` {#timelines_access-trending_link_feeds-remote}
 
 **설명:** 유행 링크 피드의 원격 게시물 접근 제한입니다.\
-**유형:** 문자열 (열거형 다음 중 하나)\
+**유형:** 문자열 (열거형, 다음 중 하나)\
 `public` = 방문자와 로그인한 사용자 모두 유행 링크 피드의 원격 게시물에 접근할 수 있습니다.\
 `authenticated` = 유행 링크 피드의 원격 게시물에 접근하려면 인증이 필요합니다.\
 `disabled` = “실시간 및 주제 피드 보기” [권한]({{< relref "entities/Role#permissions" >}})이 있는 사용자만 유행 링크 피드의 원격 게시물에 접근할 수 있습니다.\
@@ -916,6 +921,34 @@ aliases: [
 **유형:** 불리언\
 **버전 이력:**\
 4.4.0 - 추가
+
+#### `configuration[collections]` {#collections}
+
+**설명:** 컬렉션에 관한 제한입니다.\
+**유형:** 해시\
+**버전 이력:**\
+5.0.0 - 추가
+
+##### `configuration[collections][max_items]` {#collections-max-items}
+
+**설명:** 컬렉션 하나에 포함할 수 있는 최대 항목 수입니다.\
+**유형:** 정수\
+**버전 이력:**\
+5.0.0 - 추가
+
+##### `configuration[collections][max_name_length]` {#collections-max-name-length}
+
+**설명:** 컬렉션 이름에 허용되는 최대 길이입니다.\
+**유형:** 정수\
+**버전 이력:**\
+5.0.0 - 추가
+
+##### `configuration[collections][max_description_length]` {#collections-max-description-length}
+
+**설명:** 컬렉션 설명에 허용되는 최대 길이입니다.\
+**유형:** 정수\
+**버전 이력:**\
+5.0.0 - 추가
 
 ### `registrations` {#registrations}
 

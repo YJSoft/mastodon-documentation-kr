@@ -89,7 +89,7 @@ aliases: [
 ### `category` {#category}
 
 **설명:** 신고 분류입니다.\
-**유형:** 문자열 (열거형 다음 중 하나)\
+**유형:** 문자열 (열거형, 다음 중 하나)\
 `spam` = 악의적이거나 가짜이거나 반복되는 콘텐츠\
 `legal` = 불법 콘텐츠\
 `violation` = 하나 이상의 구체적인 [`rules`](#rules)을 위반함\
@@ -128,7 +128,7 @@ aliases: [
 
 ### `account` {#account}
 
-**설명:** 신고를 접수한 계정입니다.\
+**설명:** 신고를 제출한 계정입니다.\
 **유형:** [Admin::Account]({{< relref "entities/Admin_Account" >}})\
 **버전 이력:**\
 2.9.1 - 추가

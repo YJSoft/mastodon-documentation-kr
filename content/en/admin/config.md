@@ -73,7 +73,7 @@ Consider the impact of this feature on other features:
 - When limited federation mode is enabled, domain blocks are ignored and domain allows are enabled. When switching an existing instance to limited federation mode, the following command should be used to remove any already existent data on non-allowed domains:
 
     ```bash
-    tootctl domain purge --limited-federation-mode
+    tootctl domains purge --limited-federation-mode
     ```
 
 - When limited federation mode is disabled, domain allows are ignored and domain blocks are enabled. When disabling this mode (thus placing the server in a wider network) you may want to first import a domain blocklist to reduce the possibility of accidentally exposing your community to bad actors.
@@ -236,7 +236,7 @@ When deploying the Mastodon project container image, this is hardcoded to `true`
 
 #### `SIDEKIQ_CONCURRENCY`
 
-Added in 4.1. Specific to Sidekiq, this variable determines how many different processes Sidekiq forks into. Defaults to `5`.
+Added in 4.1. Specific to Sidekiq, this variable determines the number of worker threads in each Sidekiq process. Defaults to `5`.
 
 #### `WEB_CONCURRENCY`
 
@@ -747,7 +747,7 @@ If the in-process server is not enabled, the metrics will be sent to this host (
 
 #### `PROMETHEUS_EXPORTER_PORT`
 
-If the in-process server is not enabled, the metrics will be sent to this host (which should be running a `prometheus_exporter` server). Defaults to `9394`.
+If the in-process server is not enabled, the metrics will be sent to this port on the host running the `prometheus_exporter` server. Defaults to `9394`.
 
 #### `MASTODON_PROMETHEUS_EXPORTER_HOST`
 
@@ -759,7 +759,7 @@ If the in-process server is enabled, the in-process exporter will listen on this
 
 ### OpenTelemetry {#otel}
 
-Mastodon supports exporting tracing data using the OpenTelemetry protocol. The instrumentation uses the standard OTEL Ruby SDK, and should support the [standard OTEL environment configuration variables](https://opentelemetry.io/docs/languages/sdk-configuration/general/), with the exception of `OTEL_SERVICE_NAME` (see `OTEL_SERVICE_NAME_PREFIX` below). Mastodon currently only ships with the OLTP exporter.
+Mastodon supports exporting tracing data using the OpenTelemetry protocol. The instrumentation uses the standard OTEL Ruby SDK, and should support the [standard OTEL environment configuration variables](https://opentelemetry.io/docs/languages/sdk-configuration/general/), with the exception of `OTEL_SERVICE_NAME` (see `OTEL_SERVICE_NAME_PREFIX` below). Mastodon currently only ships with the OTLP exporter.
 
 **Version history:**\
 4.3.0 - added support for the Ruby backend
@@ -774,7 +774,7 @@ What character to use in service names when differentiating between different se
 
 #### `OTEL_EXPORTER_OTLP_ENDPOINT`
 
-URL of the OLTP server to send the traces to. OpenTelemetry instrumentation is disabled if this variable is not set. No default (empty value).
+URL of the OTLP server to send the traces to. OpenTelemetry instrumentation is disabled if this variable is not set. No default (empty value).
 
 ### Translation services {#translation}
 
@@ -1061,17 +1061,25 @@ It is important to use a supported file format (JPEG or PNG, not SVG).
 
 #### `SAML_ATTRIBUTES_STATEMENTS_VERIFIED_EMAIL`
 
-## Hidden services {#hidden-services}
+## Tor and I2P {#hidden-services}
 
-### TOR {#tor}
+### Tor {#tor}
+
+Publishing an onion address for visitors and making outbound requests to other services are separate settings. To publish an address, follow the guide below. The variables in this section configure outgoing requests.
 
 {{< page-ref page="admin/optional/tor" >}}
 
 #### `http_proxy`
 
+URL of the default HTTP proxy used by the Mastodon request client. The configuration accepts proxy URLs with an `http` or `https` scheme.
+
 #### `http_hidden_proxy`
 
+URL of a dedicated HTTP proxy for permitted requests to `.onion` or `.i2p` hosts. If unset, the client uses its normal proxy settings. The proxy must be able to route to the destination network. A Tor SOCKS port cannot be used directly here.
+
 #### `ALLOW_ACCESS_TO_HIDDEN_SERVICE`
+
+Set to `true` to allow the Mastodon request client to contact `.onion` and `.i2p` hosts. By default the client rejects such requests. Visitors can access an onion service you publish with this setting left at its default.
 
 ## Limits {#limits}
 

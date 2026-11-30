@@ -236,11 +236,11 @@ HTTP 메시지 서명에 관한 자세한 내용은 다음을 참고하세요.
 
 마스토돈은 `mldsa44-jcs-2024` 암호 스위트로 생성한 증명의 검증도 구현하여 이 지원을 확장합니다.
 
-### 객체 신원 증명 검증 {#verifying-object-identity-proofs}
+### 객체 무결성 증명 검증 {#verifying-object-identity-proofs}
 
 증명 검증은 [FEP-8b32](https://codeberg.org/fediverse/fep/src/branch/main/fep/8b32/fep-8b32.md#proof-verification)에 설명되어 있습니다.
 
-마스토돈은 현재 연결 데이터 서명을 우선하며, 연결 데이터 서명이 없거나 검증할 수 없을 때만 객체 무결성 증명 검증을 시도합니다. 객체 신원 증명을 검증할 때는 다음 알고리즘을 사용합니다.
+마스토돈은 현재 연결 데이터 서명을 우선하며, 연결 데이터 서명이 없거나 검증할 수 없을 때만 객체 무결성 증명 검증을 시도합니다. 객체 무결성 증명을 검증할 때는 다음 알고리즘을 사용합니다.
 
 * 수신한 JSON에서 `signature`를 제거합니다(https://codeberg.org/fediverse/fep/src/branch/main/fep/8b32/fep-8b32.md#backward-compatibility 참고).
 * `proof`가 존재하며 객체인지 확인합니다.

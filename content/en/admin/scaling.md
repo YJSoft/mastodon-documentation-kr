@@ -1,6 +1,6 @@
 ---
 title: Scaling up your server
-descriptions: Optimizations that can be done to serve more users.
+description: Optimizations that can be done to serve more users.
 menu:
   docs:
     weight: 100
@@ -90,7 +90,7 @@ Many tasks in Mastodon are delegated to background processing to ensure the HTTP
 
 While the number of threads in the web process affects the responsiveness of the Mastodon instance to the end-user, the number of threads allocated to background processing affects how quickly posts can be delivered from the author to anyone else, how soon e-mails are sent out, etc.
 
-The number of threads is not regulated by an environment variable, but rather through a command line argument when invoking Sidekiq, as shown in the following example:
+The number of threads can be set with the `SIDEKIQ_CONCURRENCY` environment variable or overridden by the `-c` command-line argument when invoking Sidekiq, as shown in the following example:
 
 ```bash
 bundle exec sidekiq -c 15
@@ -391,7 +391,7 @@ Restart Mastodon to use the new Redis instance. Ensure that you restart both web
 
 ```bash
 systemctl restart mastodon-web.service
-systemctl restart redis-sidekiq.service
+systemctl restart mastodon-sidekiq.service
 ```
 
 ## Redis Sentinel for High Availability {#redis-sentinel}

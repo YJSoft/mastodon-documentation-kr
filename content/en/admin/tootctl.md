@@ -547,7 +547,7 @@ Exports custom emoji to `export.tar.gz` at PATH.
 Imports custom emoji from a .tar.gz archive at a given path. The archive should contain PNG or GIF files no larger than 50KB, and the shortcode will be set equal to the filename minus the extension, with optional prefixes and/or suffixes.
 
 `PATH`
-: Path to create a .tar.gz archive containing pictures. {{<required>}}
+: Path to the existing .tar.gz archive containing pictures to import. {{<required>}}
 
 `--prefix PREFIX`
 : Add PREFIX to the beginning of generated shortcodes.
@@ -602,7 +602,7 @@ Build home and list feeds for one or all users. Feeds will be built from the dat
 : Local username whose feeds will be regenerated.
 
 `--all`
-: Can be provided instead of `USERNAME` to refresh all remote accounts.
+: Can be provided instead of `USERNAME` to rebuild feeds for all active local users.
 
 `--concurrency N`
 : The number of workers to use for this task. Defaults to N=5.

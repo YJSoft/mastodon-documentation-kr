@@ -1,207 +1,98 @@
 ---
-title: Onion 서비스
-description: Tor onion 서비스를 통해 마스토돈 제공하기
+title: Tor 어니언 서비스
+description: 운영 중인 마스토돈 서버에 Tor로 접속할 수 있는 주소를 추가합니다.
 menu:
   docs:
     weight: 20
     parent: admin-optional
 ---
 
-마스토돈을 Tor의 onion 서비스로 제공할 수 있습니다. 그러면 Tor 네트워크에 연결했을 때만 사용할 수 있는 `*.onion` 주소가 생깁니다.
+운영 중인 마스토돈 서버에 `.onion` 주소를 추가하면 이용자가 Tor 브라우저로 접속할 수 있습니다. 계정 주소와 연합에는 기존 도메인을 계속 사용합니다. 아래 예시는 공개 HTTPS 사이트가 이미 작동하고 Tor와 Nginx가 같은 호스트에서 실행되는 환경을 기준으로 합니다.
 
 ## Tor 설치 {#install}
 
-먼저 Tor의 Debian 아카이브를 apt에 추가해야 합니다.
+서버 운영체제에 맞는 [Tor 프로젝트 설치 안내](https://support.torproject.org/little-t-tor/getting-started/installing/)에 따라 Tor 데몬을 설치합니다. 아래 경로와 systemd 유닛 이름은 Debian의 기본 Tor 인스턴스를 기준으로 합니다.
+
+## 어니언 주소 생성 {#configure}
+
+`/etc/tor/torrc`에 다음 두 줄을 추가합니다. Tor는 어니언 서비스의 가상 포트 80으로 들어온 연결을 같은 호스트의 루프백 인터페이스에서 수신하는 Nginx에 전달합니다. 사용하지 않는 로컬 포트를 골라 Tor와 Nginx 양쪽에 같은 번호를 지정합니다.
 
 ```text
-deb https://deb.torproject.org/torproject.org stretch main
-deb-src https://deb.torproject.org/torproject.org stretch main
+HiddenServiceDir /var/lib/tor/mastodon/
+HiddenServicePort 80 127.0.0.1:8080
 ```
 
-그런 다음 gpg 키를 추가합니다.
+데몬을 재시작한 뒤 Tor가 생성한 호스트 이름을 확인합니다. 서비스 디렉터리의 나머지 파일은 비공개로 보관합니다. 비밀 키를 가진 사람은 같은 주소로 서비스를 운영할 수 있습니다.
 
 ```bash
-curl https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc | gpg --import
-gpg --export A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89 | apt-key add -
+sudo systemctl restart tor@default.service
+sudo cat /var/lib/tor/mastodon/hostname
 ```
 
-마지막으로 필요한 패키지를 설치합니다.
+v3 호스트 이름은 Base32 문자 56자(소문자 a–z와 숫자 2–7) 뒤에 `.onion`이 붙는 형식입니다. 56자에는 서비스 공개 키, 체크섬, 버전이 인코딩되어 있습니다. 아래 예시의 `ONION_HOSTNAME`을 모두 파일에서 읽은 **접미사까지 포함한 호스트 이름 전체**로 바꿉니다. [Tor 주소 규격](https://spec.torproject.org/rend-spec/encoding-onion-addresses.html) · [어니언 서비스 설정 안내](https://community.torproject.org/onion-services/setup/)
+
+## 마스토돈과 Nginx 설정 {#nginx}
+
+Rails가 이 호스트 이름으로 들어오는 요청을 받도록 `.env.production`의 `ALTERNATE_DOMAINS`에 주소를 추가합니다. 스킴이나 경로 없이 호스트 이름만 씁니다. 기존 값이 있으면 쉼표로 구분해 뒤에 추가합니다. `LOCAL_DOMAIN`과 `WEB_DOMAIN`은 원래 값으로 두고 이 환경 설정을 사용하는 마스토돈 프로세스를 재시작합니다.
+
+```ini
+ALTERNATE_DOMAINS=ONION_HOSTNAME
+```
+
+운영 중인 HTTPS 서버 블록에서 마스토돈 애플리케이션에 해당하는 지시문을 `/etc/nginx/snippets/mastodon-app.conf`로 옮기고 두 서버 블록에서 이 파일을 불러옵니다. 문서 루트, 업로드 용량 제한, 정적 파일 경로, 스트리밍 및 Rails 프록시 경로, 오류 처리를 공유합니다. 수신 주소, 호스트 이름, TLS 설정은 각 서버 블록에 두고, 공개 사이트의 HTTP→HTTPS 리디렉션은 공개 HTTP 블록에 둡니다. 배포 환경에서 어떤 지시문을 옮길지는 [마스토돈 Nginx 설정 예제](https://github.com/mastodon/mastodon/blob/b883ea22f980049fbcde03bd4e4e82a7bc22470f/dist/nginx.conf)를 참고하세요.
+
+```nginx
+server {
+    listen 127.0.0.1:8080;
+    server_name ONION_HOSTNAME;
+    include /etc/nginx/snippets/mastodon-app.conf;
+}
+```
+
+프록시 경로에서는 `proxy_set_header Host $host`와 `proxy_set_header X-Forwarded-Proto $scheme`으로 요청의 호스트 이름과 실제 스킴을 전달합니다. 현재 마스토돈은 어니언 호스트에 대해 자동 HTTPS 리디렉션을 건너뜁니다. [마스토돈 프로덕션 설정](https://github.com/mastodon/mastodon/blob/b883ea22f980049fbcde03bd4e4e82a7bc22470f/config/environments/production.rb)
+
+Tor는 루프백 주소에서 Nginx에 연결하며 방문자의 IP 주소를 전달하지 않습니다. Nginx가 공개 요청도 직접 받는 환경이라면 Rails와 스트리밍 프록시 경로 양쪽에서 기존 클라이언트 IP 전달 지시문을 아래 설정으로 교체합니다. 공개 사이트 앞에 신뢰하는 프록시가 따로 있다면 공개 경로에는 검증된 클라이언트 IP 전달 설정을 유지하고, 어니언 경로에 아래 설정을 적용합니다. 여러 어니언 이용자가 같은 IP 주소로 보이기 때문에 IP별 요청 한도를 공유할 수 있습니다.
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header Forwarded "";
+proxy_set_header Client-IP "";
+```
+
+## 어니언 주소 안내 및 접속 확인 {#http}
+
+Tor 브라우저는 공개 HTTPS 사이트를 방문한 이용자에게 같은 페이지의 어니언 주소를 안내할 수 있습니다. Nginx의 `http` 블록에 아래 설정을 추가하고 `mastodon.example`을 공개 웹 호스트 이름으로 바꿉니다. 생성되는 절대 URL에는 원래 요청의 경로와 쿼리 문자열이 유지됩니다. [Tor 프로젝트의 Onion-Location 안내](https://community.torproject.org/onion-services/advanced/onion-location/)
+
+```nginx
+map "$scheme:$host" $mastodon_onion_location {
+    default "";
+    "https:mastodon.example" http://ONION_HOSTNAME$request_uri;
+}
+```
+
+HTML을 반환하는 경로의 기존 헤더 옆에 아래 지시문을 추가합니다. 마스토돈 예제에서는 `location /`와 `location @mastodon`이 해당합니다. Nginx의 기본 상속 규칙에서는 자체 헤더를 지정한 경로가 서버 블록의 헤더를 물려받지 않습니다. 위 설정에서 어니언 사이트의 값은 빈 문자열이므로 해당 응답에는 이 헤더가 붙지 않습니다.
+
+```nginx
+add_header Onion-Location $mastodon_onion_location always;
+```
+
+설정을 검사한 뒤 Nginx를 다시 불러옵니다. 첫 번째 요청으로 응답 상태와 리디렉션 목적지를 살펴보고 루프백 주소에서 마스토돈 페이지가 열리는지 확인합니다. 어니언 호스트의 HTTPS 주소로 리디렉션되면 이 예시의 HTTP 전용 리스너로는 접속할 수 없습니다. 두 번째 요청에서는 응답 헤더의 어니언 주소에 원래 쿼리 문자열까지 들어 있는지 확인합니다.
 
 ```bash
-apt install tor deb.torproject.org-keyring
+sudo nginx -t && sudo systemctl reload nginx
+curl -sS -D - -o /dev/null -H 'Host: ONION_HOSTNAME' http://127.0.0.1:8080/
+curl -sS -D - -o /dev/null 'https://mastodon.example/about?from=tor'
 ```
 
-다음과 같은 오류가 발생하면,
+설정 검사에서 긴 호스트 이름 때문에 서버 이름 해시를 구성할 수 없다는 오류가 나오면 `http` 블록의 `server_names_hash_bucket_size` 값을 늘리고(예: 128) 다시 검사합니다.
 
-```text
-E: The repository 'https://deb.torproject.org/torproject.org stretch Release' does not have a Release file.
-N: Updating from such a repository can't be done securely, and is therefore disabled by default.
-N: See apt-secure(8) manpage for repository creation and user configuration details.
-```
+마지막으로 Tor 브라우저에서 `http://ONION_HOSTNAME/`을 열고 프로필, 미디어, 로그인, 실시간 업데이트를 확인합니다. 마스토돈이 생성하는 절대 링크, 미디어 URL, 스트리밍 연결에는 설정에 따라 공개 도메인이나 별도 호스트가 쓰일 수 있습니다.
 
+### Alt-Svc를 사용하는 경우 {#alt-svc}
 
-저장소 설치에 관한 [Tor 프로젝트 지침](https://support.torproject.org/apt/tor-deb-repo/)을 따릅니다.
+`Alt-Svc`를 지원하는 클라이언트는 공개 HTTPS 사이트의 출처(origin)를 유지하면서 다른 엔드포인트로 연결할 수 있습니다. 대체 엔드포인트는 광고한 포트에서 해당 프로토콜을 제공해야 하며, 원래 공개 호스트 이름에 유효한 TLS 인증서가 필요합니다. Onion-Location으로 어니언 주소를 안내할 때는 위의 HTTP 리스너만으로 충분합니다. [RFC 7838](https://www.rfc-editor.org/rfc/rfc7838.html#section-2.1)
 
-## Tor 설정 {#configure}
+## 암호화와 HTTPS {#gotchas}
 
-`/etc/tor/torrc` 파일을 편집하고 다음 설정을 추가합니다.
-
-```text
-HiddenServiceDir /var/lib/tor/onion_service/
-HiddenServiceVersion 3
-HiddenServicePort 80 127.0.0.1:80
-```
-
-Tor를 재시작합니다.
-
-```bash
-sudo service tor restart
-```
-
-이제 `/var/lib/tor/onion_service/hostname`에서 Tor 호스트명을 찾을 수 있습니다.
-
-## 마스토돈 설정 옮기기 {#nginx}
-
-Nginx에 마스토돈 설정을 두 번 알려 주어야 합니다. [중복을 피하기](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) 위해 마스토돈 설정을 나중에 참조할 수 있는 별도 파일로 옮겨야 합니다.
-
-`/etc/nginx/snippets/mastodon.conf`에 새 파일을 만듭니다. `listen`, `server_name`, `include` 지시문과 모든 SSL 옵션을 제외한 마스토돈 설정 매개변수를 모두 복사합니다. 지원하는 브라우저가 이 서비스를 Tor로도 이용할 수 있음을 알도록 `Onion-Location` 헤더를 포함합니다. 새 파일은 대략 다음과 같습니다.
-
-```nginx
-add_header Referrer-Policy "same-origin";
-add_header Onion-Location mastodon.qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7.onion$request_uri;
-
-keepalive_timeout    70;
-sendfile             on;
-client_max_body_size 80m;
-
-root /home/mastodon/live/public;
-
-# …
-
-error_page 500 501 502 503 504 /500.html;
-
-access_log /var/log/nginx/mastodon_access.log;
-error_log /var/log/nginx/mastodon_error.log warn;
-```
-
-새 설정 파일에서 기존 마스토돈 설정이 있던 자리에 include 지시문을 추가합니다.
-
-이제 Nginx 설정 파일은 대략 다음과 같습니다.
-
-```nginx
-server {
-  listen 80;
-  server_name mastodon.example.com;
-  return 301 https://$server_name$request_uri;
-}
-
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-server {
-  listen 443 ssl http2;
-  list [::]:443 ssl http2;
-  server_name mastodon.example.com;
-  include /etc/nginx/snippets/mastodon.conf;
-
-  ssl_certificate /etc/letsencrypt/live/mastodon.example.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/mastodon.example.com/privkey.pem;
-}
-```
-
-## HTTP로 Tor 서비스 제공 {#http}
-
-이 절에서는 서버를 Tor와 공개 인터넷에 *동시에* 노출하려는 것으로 가정합니다.
-
-Tor 버전의 마스토돈도 HTTPS로 제공하고 싶겠지만 항상 이상적인 것은 아닙니다. 이는 주로 회사 정보로 자체 인증서를 발급받을 수 있는 대기업에 유용합니다. 이를 [무료로](https://community.torproject.org/onion-services/advanced/https/) 제공하는 인증 기관(CA)은 없으며, [Tor 프로젝트 블로그 글](https://blog.torproject.org/facebook-hidden-services-and-https-certs)에서는 HTTPS 인증서가 보안에 실질적인 이점이 없는 이유를 설명합니다. 반면 마스토돈에는 사이트의 HTTPS 버전으로 향하는 리디렉션이 많아, 유효한 인증서가 있으면 사용자가 URL에서 `https://` 접두사를 수동으로 지우지 않고도 Tor에서 서버를 사용하기 쉬울 수 있습니다.
-
-이 절에서는 **Tor에서만** HTTP로 마스토돈을 제공하는 방법을 설명합니다. 기존 Nginx 설정 앞에 추가 설정을 넣으면 됩니다.
-
-```nginx
-server {
-  listen 80;
-  server_name mastodon.qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7.onion;
-  include /etc/nginx/snippets/mastodon.conf;
-}
-
-server {
-  listen 80;
-  server_name mastodon.example.com;
-  return 301 https://$server_name$request_uri;
-}
-
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-server {
-  listen 443 ssl http2;
-  list [::]:443 ssl http2;
-  server_name mastodon.example.com;
-  include /etc/nginx/snippets/mastodon.conf;
-
-  ssl_certificate /etc/letsencrypt/live/mastodon.example.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/mastodon.example.com/privkey.pem;
-}
-```
-
-`.env.production`도 업데이트합니다.
-
-```text
-ALTERNATE_DOMAINS=mastodon.qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7qKnFwnNH2oH4QhQ7CoRf7HYj8wCwpDwsa8ohJmcPG9JodMZvVA6psKq7.onion
-```
-
-여기에 제시된 긴 해시를 `/var/lib/tor/onion_service/hostname` 파일의 Tor 도메인으로 바꿉니다. 스니펫 파일의 `Onion-Location` 헤더에도 반영해야 합니다.
-
-onion 호스트명 앞에 “mastodon.”이 붙어 있다는 점에 주목합니다. Tor 주소는 와일드카드 도메인처럼 동작합니다. 모든 하위 도메인이 라우팅되며 원하는 하위 도메인에 응답하도록 Nginx를 설정할 수 있습니다. Tor 주소에서 다른 서비스를 호스팅할 생각이 없다면 하위 도메인을 생략하거나 다른 하위 도메인을 선택해도 됩니다.
-
-마스토돈 설정을 별도 파일로 옮긴 이점이 여기서 드러납니다. 그렇지 않았다면 모든 설정을 두 위치에 복사하고, 설정을 바꿀 때마다 양쪽을 모두 수정해야 합니다.
-
-웹 서버를 재시작합니다.
-
-```bash
-service nginx restart
-```
-
-웹 서버를 재시작할 때 다음 문제가 발생할 수 있습니다.
-
-```text
-systemctl status nginx.service
-...
-[...] could not build server_names_hash, you should increase server_names_hash_bucket_size: 64
-...
-```
-
-그렇다면 nginx.conf에서 다음 줄의 주석을 해제할 수 있습니다.
-
-```nginx
-# server_names_hash_bucket_size 64;
-```
-
-그래도 문제가 있다면 크기를 128까지 늘려 봅니다.
-
-### 대체 서비스 {#alt-svc}
-
-[Alt-Svc 헤더][Alt-Svc Header]로 onion 서비스의 존재를 알릴 수 있습니다. 이는 클라이언트에게 Tor로 서비스에 접근할 수 있음을 알리며, 이를 지원하는 일부 클라이언트는 이 헤더를 보면 해당 방식으로 연결합니다. nginx 설정 예제는 다음과 같습니다.
-
-```nginx
-add_header Alt-Svc 'h2="qKnF…sKq7.onion:443"; ma=86400; persist=1';
-```
-
-설정 시 유의할 사항:
-
-- 축약된 onion 이름을 자신의 이름으로 바꿉니다.
-- 예제에서는 443번 포트를 사용하지만 필수는 아니며 다르게 설정할 수 있습니다.
-- TLS 연결이 onion 서비스에서 종료되는 것이 아니므로 HTTPS에는 일반적인 비 onion TLS 인증서를 사용할 수 있습니다.
-
-[Alt-Svc Header]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Alt-Svc
-
-## 주의 사항 {#gotchas}
-
-다음 사항을 알아 두어야 합니다.
-
-- 앞서 설명했듯 마스토돈 프런트엔드의 일부 URL은 사용자를 HTTPS URL로 강제 이동시킵니다. 계속하려면 URL을 수동으로 HTTP로 바꿔야 합니다.
-- 이미지 등 여러 리소스는 **여전히** 일반 공개 인터넷 도메인으로 제공됩니다. 사용자가 얼마나 신중해야 하거나 신중하고 싶은지에 따라 문제가 될 수 있습니다.
+Tor는 브라우저와 어니언 서비스 사이의 연결을 암호화하고 어니언 주소를 이용해 서비스의 신원을 확인합니다. 이 예시에서 Tor는 같은 호스트의 Nginx에 로컬 HTTP로 요청을 전달합니다. 어니언 주소 자체에 HTTPS로 접속하려면 Tor의 가상 포트 443, TLS를 수신하는 웹 서버, 해당 어니언 호스트 이름에 유효한 인증서를 추가로 설정해야 합니다. [Tor 프로젝트의 HTTPS 안내](https://community.torproject.org/onion-services/advanced/https/)

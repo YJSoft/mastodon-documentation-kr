@@ -56,7 +56,7 @@ OAuth 2는 인가 서버에 안전하게 인증할 수 있는 능력(즉, 클라
 클라이언트 자격 증명 흐름
 : 사용자를 대신하여 동작하지 않는 애플리케이션용
 
-마스토돈은 과거 비밀번호 부여 흐름을 지원했지만 보안 문제로 OAuth 2 사양 작성자가 사용을 [권장하지 않으며](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics#name-resource-owner-password-cre), 이후 마스토돈의 향후 버전에서 제거되었습니다. 대신 해당 사용자용 OAuth 애플리케이션을 생성하고 발급된 액세스 토큰으로 API와 상호작용하는 것이 좋습니다.
+마스토돈은 과거 비밀번호 부여 흐름을 지원했지만 보안 문제로 OAuth 2 사양 작성자가 사용을 [권장하지 않으며](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics#name-resource-owner-password-cre), 이후 출시될 마스토돈 버전에서는 이 흐름이 제외되었습니다. 대신 해당 사용자용 OAuth 애플리케이션을 생성하고 발급된 액세스 토큰으로 API와 상호작용하는 것이 좋습니다.
 
 {{< page-relref ref="methods/oauth#token" caption="POST /oauth/token" >}}
 

@@ -73,7 +73,7 @@ location /.well-known/webfinger {
 - 제한된 연합 모드를 활성화하면 도메인 차단은 무시하고 도메인 허용을 활성화합니다. 기존 서버를 제한된 연합 모드로 전환할 때는 다음 명령으로 허용하지 않은 도메인의 기존 데이터를 제거해야 합니다.
 
     ```bash
-    tootctl domain purge --limited-federation-mode
+    tootctl domains purge --limited-federation-mode
     ```
 
 - 제한된 연합 모드를 비활성화하면 도메인 허용은 무시하고 도메인 차단을 활성화합니다. 이 모드를 꺼서 더 넓은 네트워크에 참여할 때는 커뮤니티가 악의적인 행위자에게 우연히 노출될 가능성을 줄이도록 먼저 도메인 차단 목록을 가져오는 것이 좋습니다.
@@ -236,7 +236,7 @@ Unix 소켓을 사용하지 않는다면 프로세스가 바인딩할 IP를 정�
 
 #### `SIDEKIQ_CONCURRENCY` {#sidekiq_concurrency}
 
-4.1에서 추가되었습니다. Sidekiq 전용 변수로, Sidekiq가 분기할 프로세스 수를 결정합니다. 기본값은 `5`입니다.
+4.1에서 추가되었습니다. Sidekiq 전용 변수로, 각 Sidekiq 프로세스의 작업자 스레드 수를 결정합니다. 기본값은 `5`입니다.
 
 #### `WEB_CONCURRENCY` {#web_concurrency}
 
@@ -747,7 +747,7 @@ Ruby 프로세스에서는 [`prometheus_exporter` gem](https://github.com/discou
 
 #### `PROMETHEUS_EXPORTER_PORT` {#prometheus_exporter_port}
 
-프로세스 내부 서버가 활성화되지 않았다면 이 호스트로 지표를 보냅니다. 해당 호스트에는 `prometheus_exporter` 서버가 실행 중이어야 합니다. 기본값은 `9394`입니다.
+프로세스 내부 서버가 활성화되지 않았다면 `prometheus_exporter` 서버가 실행 중인 호스트의 이 포트로 지표를 보냅니다. 기본값은 `9394`입니다.
 
 #### `MASTODON_PROMETHEUS_EXPORTER_HOST` {#mastodon_prometheus_exporter_host}
 
@@ -759,7 +759,7 @@ Ruby 프로세스에서는 [`prometheus_exporter` gem](https://github.com/discou
 
 ### OpenTelemetry {#otel}
 
-마스토돈은 OpenTelemetry 프로토콜로 추적 데이터를 내보낼 수 있습니다. 표준 OTEL Ruby SDK로 계측하며 `OTEL_SERVICE_NAME`을 제외한 [표준 OTEL 환경 설정 변수](https://opentelemetry.io/docs/languages/sdk-configuration/general/)를 지원합니다. OTEL_SERVICE_NAME 대신 아래의 `OTEL_SERVICE_NAME_PREFIX`를 확인합니다. 현재 마스토돈에는 OLTP 내보내기만 포함되어 있습니다.
+마스토돈은 OpenTelemetry 프로토콜로 추적 데이터를 내보낼 수 있습니다. 표준 OTEL Ruby SDK로 계측하며 `OTEL_SERVICE_NAME`을 제외한 [표준 OTEL 환경 설정 변수](https://opentelemetry.io/docs/languages/sdk-configuration/general/)를 지원합니다. OTEL_SERVICE_NAME 대신 아래의 `OTEL_SERVICE_NAME_PREFIX`를 확인합니다. 현재 마스토돈에는 OTLP 내보내기만 포함되어 있습니다.
 
 **버전 이력:**\
 4.3.0 - Ruby 백엔드 지원 추가
@@ -774,7 +774,7 @@ OTEL 서비스 이름의 접두사입니다. 서비스 이름은 `$prefix/web`�
 
 #### `OTEL_EXPORTER_OTLP_ENDPOINT` {#otel_exporter_otlp_endpoint}
 
-추적을 보낼 OLTP 서버 URL입니다. 이 변수를 설정하지 않으면 OpenTelemetry 계측이 비활성화됩니다. 기본값은 없으며 빈 값입니다.
+추적을 보낼 OTLP 서버 URL입니다. 이 변수를 설정하지 않으면 OpenTelemetry 계측이 비활성화됩니다. 기본값은 없으며 빈 값입니다.
 
 ### 번역 서비스 {#translation}
 
@@ -1061,17 +1061,25 @@ CDN(Content Delivery Network) 같은 별도 호스트에서 로고, 에모지, C
 
 #### `SAML_ATTRIBUTES_STATEMENTS_VERIFIED_EMAIL` {#saml_attributes_statements_verified_email}
 
-## 숨김 서비스 {#hidden-services}
+## Tor와 I2P {#hidden-services}
 
-### TOR {#tor}
+### Tor {#tor}
+
+이용자가 접속할 어니언 주소를 공개하는 절차는 아래 안내를 따릅니다. 이 절의 환경 변수는 마스토돈이 다른 서비스로 보내는 요청에 적용됩니다.
 
 {{< page-ref page="admin/optional/tor" >}}
 
 #### `http_proxy` {#http_proxy}
 
+마스토돈 요청 클라이언트가 기본으로 사용할 HTTP 프록시의 URL입니다. 프록시 URL의 스킴은 `http` 또는 `https`여야 합니다.
+
 #### `http_hidden_proxy` {#http_hidden_proxy}
 
+허용된 `.onion` 또는 `.i2p` 호스트로 보낼 요청에 사용할 전용 HTTP 프록시의 URL입니다. 지정하지 않으면 일반 프록시 설정을 사용합니다. 프록시가 해당 네트워크로 요청을 전달할 수 있어야 합니다. 여기에 Tor의 SOCKS 포트를 직접 지정할 수는 없습니다.
+
 #### `ALLOW_ACCESS_TO_HIDDEN_SERVICE` {#allow_access_to_hidden_service}
+
+`true`로 설정하면 마스토돈 요청 클라이언트가 `.onion` 및 `.i2p` 호스트에 요청을 보낼 수 있습니다. 기본값에서는 이러한 요청을 거부합니다. 이용자가 이 서버의 어니언 주소로 접속할 때는 기본값을 그대로 사용할 수 있습니다.
 
 ## 제한 {#limits}
 
@@ -1131,8 +1139,7 @@ CDN(Content Delivery Network) 같은 별도 호스트에서 로고, 에모지, C
 - 원격 서버가 기본 서버 행위자에서 답글 컬렉션을 요청하도록 허용합니다.
 - 다음 중 하나입니다.
   - 일치하는 URI의 게시물이 데이터베이스에 없거나,
-  - `FETCH_REPLIES_COOLDOWN_MINUTES` 동안 게시물을 가져오지 않았으며,
-  - 게시물이 생성된 지 `FETCH_REPLIES_INITIAL_WAIT_MINUTES`보다 오래 지났습니다.
+  - `FETCH_REPLIES_COOLDOWN_MINUTES` 동안 게시물을 가져오지 않았고, 동시에 게시물이 생성된 지 `FETCH_REPLIES_INITIAL_WAIT_MINUTES`보다 오래 지났습니다.
 
 모든 공개 범위 체계는 그대로 적용됩니다. 가져오는 서버가 올바르게 동작한다면 게시물 작성자에게 차단된 계정 등에는 가져온 답글이 보이지 않습니다.
 

@@ -67,7 +67,7 @@ On your own published posts, edit the quote settings from the ellipsis icon. Cha
 
 <video src="/assets/quotes/change-post.mp4" autoplay playsinline loop controls muted width="100%"></video>
 
-Only public and quiet public posts can be edited this way; your followers-only posts and direct mentions can only ever be quoted by you.
+Only public and quiet public posts can be edited this way; your followers-only posts can only ever be quoted by you, and private mentions cannot be quoted.
 
 ## Additional tips {#tips}
 
@@ -83,7 +83,7 @@ Quote posts create a new context, and do not appear in the replies. Replies to t
 
 #### I don’t want to be quoted at all, can I prevent people from quoting me? {#faq-opt-out}
 
-Yes, for every post you make, you can decide who can quote you, from “Anyone”, “Followers only”, and “Just me”. People you have blocked are not able to quote you, even if you have selected “Anyone”. You can select “Just me” if you don’t want to be quoted at all (note that you can *always* quote yourself).
+Yes, for every post you make, you can decide who can quote you, from “Anyone”, “Followers only”, and “Just me”. People you have blocked are not able to quote you, even if you have selected “Anyone”. You can select “Just me” if you don’t want to be quoted at all (note that you can *always* quote your own posts, except private mentions).
 
 #### Will there be a setting to enable quoting for “Accounts I follow”? {#faq-follow}
 

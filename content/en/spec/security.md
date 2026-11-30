@@ -236,11 +236,11 @@ Aside from the vocabulary changes, this FEP recommends a cryptosuite that has tw
 
 Mastodon extends this support by also implementing verification of proofs made with the `mldsa44-jcs-2024` cryptosuite.
 
-### Verifying Object Identity Proofs
+### Verifying Object Integrity Proofs {#verifying-object-identity-proofs}
 
 Proof verification is described in [FEP-8b32](https://codeberg.org/fediverse/fep/src/branch/main/fep/8b32/fep-8b32.md#proof-verification).
 
-Mastodon currently prefers Linked Data Signatures and will only attempt to verify an Object Integrity Proof if the Linked Data Signature is absent or unverifiable. To verify an Object Identity Proof, Mastodon uses the following algorithm:
+Mastodon currently prefers Linked Data Signatures and will only attempt to verify an Object Integrity Proof if the Linked Data Signature is absent or unverifiable. To verify an Object Integrity Proof, Mastodon uses the following algorithm:
 
 * Drop `signature` from the received JSON (see https://codeberg.org/fediverse/fep/src/branch/main/fep/8b32/fep-8b32.md#backward-compatibility)
 * Make sure that a `proof` exists and is an object.

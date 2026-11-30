@@ -57,7 +57,7 @@ S3 스토리지를 활성화하려면 `S3_ENABLED` 환경 변수를 `true`로 �
 
 - `S3_REGION` (기본값은 'us-east-1'이며 AWS S3를 사용하면 필수입니다.
   다른 스토리지 제공자는 필요하지 않을 수 있습니다.)
-- `S3_ENDPOINT` (기본값은 'https://s3.<S3_REGION>.amazonaws.com'이며,
+- `S3_ENDPOINT` (기본값은 `https://s3.<S3_REGION>.amazonaws.com`이며,
   AWS S3 이외의 제공자를 사용하면 필수입니다.)
 - `S3_BUCKET=mastodata` (`mastodata`를 자신의
   버킷 이름으로 바꿉니다.)
@@ -66,13 +66,14 @@ S3 스토리지를 활성화하려면 `S3_ENABLED` 환경 변수를 `true`로 �
 - `S3_SIGNATURE_VERSION` (기본값은 'v4'이며
   대부분의 스토리지 제공자와 호환됩니다.)
 - `S3_OVERRIDE_PATH_STYLE` (`S3_ENDPOINT`가 구성된 경우에만 사용하며,
-  스토리지 제공자가 API 작업을 '<S3_BUCKET>.<S3_ENDPOINT>`로
-  보내도록 요구하면 `true`로 설정합니다. 도메인 방식입니다.)
+  스토리지 제공자가 버킷 이름을 호스트 이름에 포함하도록 요구하면 `true`로 설정합니다.
+  예를 들어 엔드포인트가 `https://s3.example`이고 버킷 이름이 `mastodata`이면
+  요청에 사용할 호스트는 `mastodata.s3.example`입니다.)
 
 ### 클라이언트의 미디어 객체 접근용 환경 변수 {#environment-variables-for-client-access-to-media-objects}
 
 - `S3_PROTOCOL` (기본값은 `https`입니다.)
-- `S3_HOSTNAME` (기본값은 's3-<S3_REGION>.amazonaws.com'이며,
+- `S3_HOSTNAME` (기본값은 `s3-<S3_REGION>.amazonaws.com`이며,
   AWS S3를 사용하지 않고 `S3_ALIAS_HOST`도 설정하지 않았다면 필수입니다.)
 - `S3_ALIAS_HOST` (미디어 URL에 `S3_BUCKET`을 포함하지 않으려면
   `S3_HOSTNAME` 대신 사용할 수 있습니다. 스토리지 제공자 앞에
@@ -84,10 +85,10 @@ S3 스토리지를 활성화하려면 `S3_ENABLED` 환경 변수를 `true`로 �
 URL은 다음과 같이 구성됩니다.
 
 - `S3_ALIAS_HOST`가 설정되지 않았다면 URL은 다음과 같습니다.
-  '<S3_PROTOCOL>://<S3_HOSTNAME>/<S3_BUCKET>/\<object path\>'
+  `<S3_PROTOCOL>://<S3_HOSTNAME>/<S3_BUCKET>/<object path>`
 
 - `S3_ALIAS_HOST`가 설정되었다면 URL은 다음과 같습니다.
-  '<S3_PROTOCOL>://<S3_ALIAS_HOST>/\<object path\>'
+  `<S3_PROTOCOL>://<S3_ALIAS_HOST>/<object path>`
 
 `S3_ALIAS_HOST`를 설정하면 생성되는 URL에 버킷
 이름이 포함되지 **않습니다**. 따라서 버킷
@@ -345,7 +346,7 @@ MinIO Console에서 “Custom” 정책을 설정할 수 없다면 MinIO를 업�
 마지막으로 새 `mastodon` 사용자를 만들고 `mastodon-readwrite` 정책을 활성화합니다.
 ![Wasabi 마스토돈 사용자](/assets/object-storage/wasabi-mastodon-user.png)
 
-마스토돈에서는 큰 업로드를 올바르게 처리하도록 `S3_FORCE_SINGLE_REQUEST=true`를 설정해야 합니다.
+마스토돈에서는 큰 파일의 다운로드를 올바르게 처리하도록 `S3_FORCE_SINGLE_REQUEST=true`를 설정해야 합니다.
 
 ### DigitalOcean Spaces {#digitalocean-spaces}
 
@@ -387,7 +388,7 @@ Exoscale 버킷에는 읽기 ACL이 없어야 합니다. 마스토돈이 객체 
 
 ![Exoscale 설정](/assets/object-storage/exoscale.png)
 
-마스토돈에서는 큰 업로드를 올바르게 처리하도록 `S3_FORCE_SINGLE_REQUEST=true`를 설정해야 합니다.
+마스토돈에서는 큰 파일의 다운로드를 올바르게 처리하도록 `S3_FORCE_SINGLE_REQUEST=true`를 설정해야 합니다.
 
 ### Cloudflare R2 {#cloudflare-r2}
 

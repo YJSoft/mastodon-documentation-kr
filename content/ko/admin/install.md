@@ -200,7 +200,7 @@ rm /etc/nginx/sites-enabled/default
 
     ```nginx
     ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
     ```
 
 3. 그 밖에 필요한 조정을 합니다.

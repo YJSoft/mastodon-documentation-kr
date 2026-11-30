@@ -26,7 +26,7 @@ aliases: [
 GET /api/v1/annual_reports HTTP/1.1
 ```
 
-현재 사용자가 생성한 연간 보고서가 있으면 모두 반환합니다.
+현재 사용자에 대해 생성된 연간 보고서가 있으면 모두 반환합니다.
 
 **반환:** [WrappedAnnualReports]({{< relref "entities/AnnualReport#WrappedAnnualReports" >}})\
 **OAuth:** 사용자 토큰 + `read:accounts`\
@@ -44,7 +44,7 @@ Authorization
 
 ##### 200: 성공 {#200-ok}
 
-현재 사용자가 생성한 모든 보고서가 담긴 [WrappedAnnualReports]({{< relref "entities/AnnualReport#WrappedAnnualReports" >}})입니다.
+현재 사용자에 대해 생성된 모든 보고서가 담긴 [WrappedAnnualReports]({{< relref "entities/AnnualReport#WrappedAnnualReports" >}})입니다.
 
 ```json
 {
@@ -129,7 +129,7 @@ Authorization 헤더가 없거나 유효하지 않습니다.
 GET /api/v1/annual_reports/:year HTTP/1.1
 ```
 
-지정한 연도에 대해 현재 사용자가 생성한 연간 보고서가 있으면 반환합니다.
+지정한 연도의 연간 보고서가 현재 사용자에 대해 생성되어 있으면 반환합니다.
 
 **반환:** [WrappedAnnualReports]({{< relref "entities/AnnualReport#WrappedAnnualReports" >}})\
 **OAuth:** 사용자 토큰 + `read:accounts`\
@@ -261,7 +261,7 @@ Authorization 헤더가 없거나 유효하지 않습니다.
 POST /api/v1/annual_reports/:year/read HTTP/1.1
 ```
 
-지정한 연도에 대해 사용자가 생성한 연간 보고서를 읽음으로 표시합니다.
+지정한 연도에 대해 생성된 사용자의 연간 보고서를 읽음으로 표시합니다.
 
 **반환:** 없음\
 **OAuth:** 사용자 토큰 + `write:accounts`\
