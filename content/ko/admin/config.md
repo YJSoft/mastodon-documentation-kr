@@ -115,9 +115,9 @@ location /.well-known/webfinger {
 
 예시 값: `de`
 
-[지원 언어 목록](https://github.com/mastodon/mastodon/blob/main/config/initializers/i18n.rb)은 버전별로 바뀔 수 있으므로 실행 중인 버전이 원하는 로캘을 지원하는지 확인합니다.
+[지원 언어 목록](https://github.com/mastodon/mastodon/blob/main/config/initializers/i18n.rb)은 버전별로 바뀔 수 있으므로 실행 중인 버전이 원하는 로케일을 지원하는지 확인합니다.
 
-지원하는 전체 로캘 목록을 보려면 다음을 실행합니다.
+지원하는 전체 로케일 목록을 보려면 다음을 실행합니다.
 
 ```bash
 bin/rails runner 'puts Rails.application.config.i18n.available_locales.sort'

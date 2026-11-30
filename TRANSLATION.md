@@ -24,6 +24,7 @@
 | sensitive content | 민감한 콘텐츠 |
 | federation / fediverse | 연합 / 연합우주 |
 | local / remote | 로컬 / 원격 |
+| locale | 로케일 |
 | moderation / moderator | 중재 / 중재자 |
 | mute / block | 뮤트 / 차단 |
 | suspend / suspension | 정지 / 정지 |
